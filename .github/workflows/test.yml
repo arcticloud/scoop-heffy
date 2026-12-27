@@ -22,7 +22,7 @@ jobs:
           Invoke-RestMethod https://get.scoop.sh -OutFile "$env:RUNNER_TEMP\scoop.ps1"
           & "$env:RUNNER_TEMP\scoop.ps1" -RunAsAdmin
           $env:PATH = "$env:USERPROFILE\scoop\shims;$env:PATH"
-          scoop bucket add heffy "$env:GITHUB_WORKSPACE"
+          scoop bucket add heffy ("file:///" + $env:GITHUB_WORKSPACE.Replace([char]92, [char]47))
           scoop install heffy/heffy
           $exe = "$env:ProgramFiles\Heffy\bin\heffy.exe"
           if (!(Test-Path $exe)) { throw 'Heffy is missing after scoop install' }
@@ -45,5 +45,5 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "winget install ended with code $LASTEXITCODE" }
           $exe = "$env:ProgramFiles\Heffy\bin\heffy.exe"
           if (!(Test-Path $exe)) { throw 'Heffy is missing after winget install' }
-          winget uninstall --manifest winget --silent --disable-interactivity
+          winget uninstall --manifest winget --silent --disable-interactivity --accept-source-agreements
           if (Test-Path $exe) { throw 'Heffy is still there after winget uninstall' }
