@@ -1,0 +1,42 @@
+{
+    "version": "0.2.7",
+    "description": "Open-source voice and screen assistant for Windows. Say what you want, and it clicks and types for you.",
+    "homepage": "https://heffy.dev",
+    "license": "MIT",
+    "notes": [
+        "Heffy installs with its own installer into Program Files, so Windows asks for administrator approval.",
+        "Open it from the Start menu: Heffy."
+    ],
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/arcticloud/heffy/releases/download/v0.2.7/Heffy-windows-x64.msi#/heffy.msi_",
+            "hash": "57c2aa39d6f1dadb53dff42810db0a19093350a7346bbcebdf63418e67d777ad"
+        }
+    },
+    "installer": {
+        "script": [
+            "$run = Start-Process msiexec.exe -ArgumentList '/i', \"`\"$dir\\heffy.msi_`\"\", '/passive', '/norestart' -Verb RunAs -Wait -PassThru",
+            "if ($run.ExitCode -notin 0, 3010) { abort \"The Heffy installer ended with code $($run.ExitCode).\" }"
+        ]
+    },
+    "uninstaller": {
+        "script": [
+            "if ($cmd -eq 'update') { return }",
+            "$entry = Get-ItemProperty 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*' | Where-Object { $_.DisplayName -eq 'Heffy' -and $_.Publisher -eq 'Heffy' } | Select-Object -First 1",
+            "if (!$entry) { return }",
+            "$run = Start-Process msiexec.exe -ArgumentList '/x', $entry.PSChildName, '/passive', '/norestart' -Verb RunAs -Wait -PassThru",
+            "if ($run.ExitCode -notin 0, 3010) { abort \"Windows could not remove Heffy, code $($run.ExitCode).\" }"
+        ]
+    },
+    "checkver": "github",
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "https://github.com/arcticloud/heffy/releases/download/v$version/Heffy-windows-x64.msi#/heffy.msi_"
+            }
+        },
+        "hash": {
+            "url": "$baseurl/SHA256SUMS"
+        }
+    }
+}

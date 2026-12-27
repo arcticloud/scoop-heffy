@@ -1,0 +1,49 @@
+name: Test install
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  scoop:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install and remove Heffy with Scoop
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Invoke-RestMethod https://get.scoop.sh -OutFile "$env:RUNNER_TEMP\scoop.ps1"
+          & "$env:RUNNER_TEMP\scoop.ps1" -RunAsAdmin
+          $env:PATH = "$env:USERPROFILE\scoop\shims;$env:PATH"
+          scoop bucket add heffy "$env:GITHUB_WORKSPACE"
+          scoop install heffy/heffy
+          $exe = "$env:ProgramFiles\Heffy\bin\heffy.exe"
+          if (!(Test-Path $exe)) { throw 'Heffy is missing after scoop install' }
+          scoop uninstall heffy
+          if (Test-Path $exe) { throw 'Heffy is still there after scoop uninstall' }
+
+  winget:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install and remove Heffy with winget
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          winget --version
+          winget settings --enable LocalManifestFiles
+          winget validate --manifest winget
+          winget install --manifest winget --silent --accept-package-agreements --accept-source-agreements --disable-interactivity
+          if ($LASTEXITCODE -ne 0) { throw "winget install ended with code $LASTEXITCODE" }
+          $exe = "$env:ProgramFiles\Heffy\bin\heffy.exe"
+          if (!(Test-Path $exe)) { throw 'Heffy is missing after winget install' }
+          winget uninstall --manifest winget --silent --disable-interactivity
+          if (Test-Path $exe) { throw 'Heffy is still there after winget uninstall' }

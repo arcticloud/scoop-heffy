@@ -1,0 +1,33 @@
+name: Follow Heffy releases
+
+on:
+  schedule:
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Move the manifest to the newest release
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Invoke-RestMethod https://get.scoop.sh -OutFile "$env:RUNNER_TEMP\scoop.ps1"
+          & "$env:RUNNER_TEMP\scoop.ps1" -RunAsAdmin
+          $env:SCOOP_GH_TOKEN = $env:GITHUB_TOKEN
+          & "$env:USERPROFILE\scoop\apps\scoop\current\bin\checkver.ps1" -App heffy -Dir bucket -Update
+          git diff --quiet -- bucket
+          if ($LASTEXITCODE -eq 0) { return }
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          $version = (Get-Content bucket/heffy.json -Raw | ConvertFrom-Json).version
+          git commit -am "Move Heffy to $version"
+          git push
