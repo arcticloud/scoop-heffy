@@ -28,7 +28,9 @@
             "if ($run.ExitCode -notin 0, 3010) { abort \"Windows could not remove Heffy, code $($run.ExitCode).\" }"
         ]
     },
-    "checkver": "github",
+    "checkver": {
+        "github": "https://github.com/arcticloud/heffy"
+    },
     "autoupdate": {
         "architecture": {
             "64bit": {
